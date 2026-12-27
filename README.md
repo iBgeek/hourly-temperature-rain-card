@@ -20,7 +20,7 @@ All screenshots use demo data.
 - Optional live outdoor temperature sensor for the "Now" pill and dashed reference line
 - Rain probability bars with non-overlapping staggered hourly rainfall badges
 - Configurable summary pills: Now, High, Low, Range, Peak Rain, and Total Rain
-- Supports 12, 18, or 24 forecast hours, 12h/24h time format, and stacked or inline header layouts
+- Supports 12, 24, 36, or 48 forecast hours, 12h/24h time format, and stacked or inline header layouts
 - Full visual editor with Auto-Detect Entities and built-in demo preview in the card picker
 
 ## Installation
@@ -52,11 +52,11 @@ type: module
 | `title` | `24-Hour Temperature & Rain` | Card header title. |
 | `weather_entity` | none | Weather entity with an hourly forecast. |
 | `temperature_entity` | none | Optional live outdoor temperature sensor. |
-| `hours` | `24` | Number of hours shown (`12`, `18`, or `24`). |
+| `hours` | `24` | Number of hours shown (`12`, `24`, `36`, or `48`). |
 | `density` | `standard` | `compact`, `standard`, or `comfortable`. |
 | `time_format` | `auto` | `auto`, `12h`, or `24h`. |
 | `header_layout` | `stacked` | `stacked` or `inline`. |
-| `legend_position` | `bottom` | `bottom` or `header`. |
+| `legend_position` | `bottom` | `bottom` or `top`. |
 
 Visibility toggles (default `true`, except `show_pill_range` which defaults to `false`): `show_header`, `show_title_icon`, `show_summary`, `show_pill_now`, `show_pill_high`, `show_pill_low`, `show_pill_range`, `show_pill_peak_rain`, `show_pill_rain_total`, `show_rain_bars`, `show_rain_labels`, `show_temp_labels`, `show_legend`.
 

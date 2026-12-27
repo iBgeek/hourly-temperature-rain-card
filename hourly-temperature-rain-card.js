@@ -767,7 +767,6 @@ class HourlyTemperatureRainCard extends HTMLElement {
     const rows = data.rows;
     const n = rows.length;
     const narrow = W < 420;
-    const compact = c.density === 'compact';
     const comfy = c.density === 'comfortable';
     const fsAxis = narrow ? 11.5 : comfy ? 13.5 : 12.5;
     const fsTemp = narrow ? 12 : comfy ? 15 : 13.5;
