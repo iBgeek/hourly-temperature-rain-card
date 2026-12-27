@@ -408,6 +408,7 @@ class HourlyTemperatureRainCard extends HTMLElement {
       this._lastFetch = Date.now();
     } finally {
       this._fetching = false;
+      if (this._config.weather_entity && this._config.weather_entity !== id) this._maybeFetch();
     }
   }
 
