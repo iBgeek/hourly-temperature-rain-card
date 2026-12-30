@@ -650,7 +650,7 @@ class HourlyTemperatureRainCard extends HTMLElement {
       '.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-width: 0; }',
       '.head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }',
       '.head-range { font-size: 14px; font-weight: 700; color: #38bdf8; letter-spacing: 0.3px; white-space: nowrap; font-variant-numeric: tabular-nums; }',
-      '.head-legend { display: flex; align-items: center; gap: 12px; font-size: 12.5px; font-weight: 600; color: #94a3b8; white-space: nowrap; }',
+      '.head-legend { display: inline-flex; align-items: center; gap: 12px; font-size: 12.5px; font-weight: 600; color: #94a3b8; white-space: nowrap; padding: 4px 13px; border-radius: 999px; background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.22); line-height: 1.15; box-sizing: border-box; flex: 0 0 auto; }',
       '.card.header-inline { gap: 8px; }',
       '.card.header-inline .pill { padding: 3px 10px; font-size: 12.5px; }',
       '.title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; color: #38bdf8; }',
@@ -1007,6 +1007,34 @@ class HourlyTemperatureRainCard extends HTMLElement {
         tempObstacles.push({ x1: x - 7, x2: x + 7, y1: y - 7, y2: y + 7 });
         const fill = kind === 'hi' ? '#fdba74' : kind === 'lo' ? '#7dd3fc' : '#ffffff';
         return '<text x="' + cx.toFixed(1) + '" y="' + cand.yb.toFixed(1) + '" text-anchor="middle" fill="' + fill + '" font-size="' + fsTemp + '" font-weight="800" stroke="#0a1222" stroke-width="3" stroke-linejoin="round" paint-order="stroke">' + txt + '</text>';
+      }
+      const step = fsTemp * 0.6;
+      const clearAbove = (yb) => {
+        const half = w / 2;
+        let cx = x;
+        if (cx - half < padL - 2) cx = padL - 2 + half;
+        if (cx + half > W - 2) cx = W - 2 - half;
+        const box = { x1: cx - half, x2: cx + half, y1: yb - fsTemp, y2: yb + 3 };
+        if (box.y1 < 1 || box.y2 > baseY - 1) return null;
+        if (occupied.some((o) => overlaps(o, box, 3))) return null;
+        if (tempObstacles.some((o) => overlaps(o, box, 2))) return null;
+        if (barsBoxes.some((o) => overlaps(o, box, 1))) return null;
+        if (curveBoxes.some((o) => overlaps(o, box, 1))) return null;
+        if (curveBoxesRef && overlaps(curveBoxesRef, box, 2)) return null;
+        return { cx, box };
+      };
+      let topLimit = y - 11 - 4 * step;
+      for (const o of barsBoxes) {
+        if (o.x2 >= x - w / 2 - 1 && o.x1 <= x + w / 2 + 1) topLimit = Math.min(topLimit, o.y1 - 6);
+      }
+      for (let yb = y - 11 - 5 * step; yb >= Math.max(fsTemp + 1, topLimit - 2 * step); yb -= step) {
+        const hit = clearAbove(yb);
+        if (!hit) continue;
+        occupied.push(hit.box);
+        tempObstacles.push(hit.box);
+        tempObstacles.push({ x1: x - 7, x2: x + 7, y1: y - 7, y2: y + 7 });
+        const fill = kind === 'hi' ? '#fdba74' : kind === 'lo' ? '#7dd3fc' : '#ffffff';
+        return '<text x="' + hit.cx.toFixed(1) + '" y="' + yb.toFixed(1) + '" text-anchor="middle" fill="' + fill + '" font-size="' + fsTemp + '" font-weight="800" stroke="#0a1222" stroke-width="3" stroke-linejoin="round" paint-order="stroke">' + txt + '</text>';
       }
       tempObstacles.push({ x1: x - 7, x2: x + 7, y1: y - 7, y2: y + 7 });
       return '';
