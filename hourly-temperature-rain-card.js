@@ -259,9 +259,15 @@ class HourlyTemperatureRainCard extends HTMLElement {
     this._forecast = [];
     this._forecastFor = '';
     this._lastFetch = 0;
+    this._lastAttemptFor = '';
+    this._lastAttemptAt = 0;
     this._fetching = false;
     this._fetchFailed = false;
     this._subscribedFor = '';
+    this._subscribingFor = '';
+    this._subToken = 0;
+    this._subFailedFor = '';
+    this._subFailedAt = 0;
     this._unsub = null;
     this._resizeObs = null;
     this._lastSig = '';
@@ -287,6 +293,11 @@ class HourlyTemperatureRainCard extends HTMLElement {
       this._forecast = [];
       this._forecastFor = '';
       this._lastFetch = 0;
+      this._lastAttemptFor = '';
+      this._lastAttemptAt = 0;
+      this._fetchFailed = false;
+      this._subFailedFor = '';
+      this._subFailedAt = 0;
       this._unsubscribe();
     }
     this._active = -1;
@@ -294,8 +305,7 @@ class HourlyTemperatureRainCard extends HTMLElement {
     this._chartSig = '';
     this._renderShell();
     this._update();
-    this._maybeFetch();
-    this._maybeSubscribe();
+    this._ensureForecast();
   }
 
   set hass(hass) {
@@ -306,8 +316,7 @@ class HourlyTemperatureRainCard extends HTMLElement {
       this._lastSig = sig;
       this._update();
     }
-    this._maybeFetch();
-    this._maybeSubscribe();
+    this._ensureForecast();
   }
 
   connectedCallback() {
@@ -318,7 +327,7 @@ class HourlyTemperatureRainCard extends HTMLElement {
     }
     this._chartSig = '';
     this._scheduleDraw();
-    this._maybeSubscribe();
+    this._ensureForecast();
   }
 
   disconnectedCallback() {
@@ -371,17 +380,30 @@ class HourlyTemperatureRainCard extends HTMLElement {
     ].join('|');
   }
 
+  _ensureForecast() {
+    const id = this._config.weather_entity;
+    if (!this.isConnected || !id || this._isDemo() || !this._hass) return;
+    if (typeof this._hass.connection?.subscribeMessage === 'function') {
+      this._maybeSubscribe();
+      return;
+    }
+    this._maybeFetch();
+  }
+
   _maybeFetch() {
     const id = this._config.weather_entity;
     if (!id || this._isDemo() || !this._hass || typeof this._hass.callWS !== 'function' || this._fetching) return;
-    const age = Date.now() - this._lastFetch;
-    const stale = this._forecastFor !== id || age > (this._fetchFailed ? FORECAST_RETRY_MS : FORECAST_CACHE_MS);
-    if (stale) this._fetchForecast();
+    const haveData = this._forecastFor === id && Array.isArray(this._forecast) && this._forecast.length > 0;
+    const waitMs = haveData && !this._fetchFailed ? FORECAST_CACHE_MS : FORECAST_RETRY_MS;
+    if (this._lastAttemptFor === id && Date.now() - this._lastAttemptAt < waitMs) return;
+    this._fetchForecast();
   }
 
   async _fetchForecast() {
     const id = this._config.weather_entity;
     this._fetching = true;
+    this._lastAttemptFor = id;
+    this._lastAttemptAt = Date.now();
     try {
       const res = await this._hass.callWS({
         type: 'call_service',
@@ -400,15 +422,23 @@ class HourlyTemperatureRainCard extends HTMLElement {
       } else {
         this._fetchFailed = true;
       }
-      this._lastFetch = Date.now();
+      const now = Date.now();
+      this._lastFetch = now;
+      this._lastAttemptFor = id;
+      this._lastAttemptAt = now;
       this._lastSig = '';
       this._update();
     } catch (_) {
-      this._fetchFailed = true;
-      this._lastFetch = Date.now();
+      if (id === this._config.weather_entity) {
+        this._fetchFailed = true;
+        const now = Date.now();
+        this._lastFetch = now;
+        this._lastAttemptFor = id;
+        this._lastAttemptAt = now;
+      }
     } finally {
       this._fetching = false;
-      if (this._config.weather_entity && this._config.weather_entity !== id) this._maybeFetch();
+      if (this._config.weather_entity && this._config.weather_entity !== id) this._ensureForecast();
     }
   }
 
@@ -416,17 +446,28 @@ class HourlyTemperatureRainCard extends HTMLElement {
     const id = this._config.weather_entity;
     if (!this.isConnected || !id || this._isDemo() || !this._hass || typeof this._hass.connection?.subscribeMessage !== 'function') return;
     if (this._subscribedFor === id && this._unsub) return;
+    if (this._subscribingFor === id) return;
+    if (this._subFailedFor === id && Date.now() - this._subFailedAt < FORECAST_RETRY_MS) {
+      this._maybeFetch();
+      return;
+    }
     this._unsubscribe();
-    this._subscribedFor = id;
+    const token = ++this._subToken;
+    this._subscribingFor = id;
     try {
       const p = this._hass.connection.subscribeMessage(
         (msg) => {
-          if (id !== this._config.weather_entity) return;
+          if (token !== this._subToken || id !== this._config.weather_entity) return;
           if (msg && Array.isArray(msg.forecast) && msg.forecast.length) {
+            const now = Date.now();
             this._forecast = msg.forecast;
             this._forecastFor = id;
             this._fetchFailed = false;
-            this._lastFetch = Date.now();
+            this._lastFetch = now;
+            this._lastAttemptFor = id;
+            this._lastAttemptAt = now;
+            this._subFailedFor = '';
+            this._subFailedAt = 0;
             this._lastSig = '';
             this._update();
           }
@@ -434,23 +475,51 @@ class HourlyTemperatureRainCard extends HTMLElement {
         { type: 'weather/subscribe_forecast', forecast_type: 'hourly', entity_id: id },
       );
       Promise.resolve(p).then((unsub) => {
-        if (this._subscribedFor === id && this.isConnected) this._unsub = unsub;
-        else if (typeof unsub === 'function') unsub();
+        if (token !== this._subToken || !this.isConnected || id !== this._config.weather_entity) {
+          if (typeof unsub === 'function') {
+            try {
+              const r = unsub();
+              if (r && typeof r.catch === 'function') r.catch(() => {});
+            } catch (_) {}
+          }
+          return;
+        }
+        this._subscribingFor = '';
+        this._subscribedFor = id;
+        this._unsub = typeof unsub === 'function' ? unsub : null;
+        this._subFailedFor = '';
+        this._subFailedAt = 0;
       }).catch(() => {
-        if (this._subscribedFor === id) this._subscribedFor = '';
+        if (token !== this._subToken) return;
+        this._subscribingFor = '';
+        this._subscribedFor = '';
+        this._unsub = null;
+        this._subFailedFor = id;
+        this._subFailedAt = Date.now();
+        this._maybeFetch();
       });
     } catch (_) {
-      this._subscribedFor = '';
+      if (token === this._subToken) {
+        this._subscribingFor = '';
+        this._subscribedFor = '';
+        this._unsub = null;
+        this._subFailedFor = id;
+        this._subFailedAt = Date.now();
+        this._maybeFetch();
+      }
     }
   }
 
   _unsubscribe() {
+    this._subToken += 1;
     const unsub = this._unsub;
     this._unsub = null;
     this._subscribedFor = '';
+    this._subscribingFor = '';
     if (typeof unsub === 'function') {
       try {
-        unsub();
+        const r = unsub();
+        if (r && typeof r.catch === 'function') r.catch(() => {});
       } catch (_) {}
     }
   }
