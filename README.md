@@ -24,8 +24,6 @@ time_format: 12h
 
 Puts the summary pills beside the title and moves the legend into the header.
 
-![Inline header with top legend](docs/images/view-inline.png)
-
 ```yaml
 title: Demo Station
 header_layout: inline
@@ -49,8 +47,6 @@ time_format: 12h
 
 A taller chart with 24-hour time and all six summary pills. Temperature and rainfall units come from the weather entity.
 
-![Comfortable layout with metric units](docs/images/view-comfortable.png)
-
 ```yaml
 title: Demo Station
 density: comfortable
@@ -62,8 +58,6 @@ show_pill_range: true
 ### 36-hour forecast
 
 An inline header with the legend at the bottom. With automatic time format, the card follows Home Assistant's time settings.
-
-![36-hour forecast](docs/images/view-36-hours.png)
 
 ```yaml
 title: Next 36 Hours
@@ -77,8 +71,6 @@ time_format: auto
 
 Two days of forecast data, with day labels where the date changes.
 
-![48-hour forecast](docs/images/view-48-hours.png)
-
 ```yaml
 title: Next 48 Hours
 hours: 48
@@ -88,8 +80,6 @@ time_format: 24h
 ### Narrow and mobile layout
 
 The card adapts automatically to narrow widths, such as a phone or a single dashboard column.
-
-![Narrow and mobile layout](docs/images/view-mobile.png)
 
 ```yaml
 title: Demo Station
@@ -101,8 +91,6 @@ show_pill_peak_rain: false
 ### Chart-only layout
 
 Hides the header, summary pills, legend, and rain percentage and amount labels. This example uses only a weather entity.
-
-![Chart-only layout](docs/images/view-minimal.png)
 
 ```yaml
 show_header: false
@@ -131,8 +119,6 @@ show_pill_range: true
 
 Hover over or tap the chart to see details for that hour. This example hides the hourly temperature labels while keeping the High and Low markers.
 
-![Hourly details tooltip](docs/images/view-tooltip.png)
-
 ```yaml
 title: Demo Station
 time_format: 12h
@@ -156,10 +142,6 @@ Edit the card in the dashboard editor to change every setting without writing YA
 ### General, layout, and entity settings
 
 ![24-Hour Temperature & Rain Card general and entity settings](docs/images/view-editor.png)
-
-### Visibility settings
-
-![24-Hour Temperature & Rain Card visibility settings](docs/images/view-editor-visibility.png)
 
 ## Features
 
